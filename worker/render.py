@@ -82,7 +82,7 @@ def main():
         audio[v] = wav(f'7/Data/free-{v}.wav') if have else np.zeros(0, np.float32)
         if miss:
             from narrate import Narrator
-            n = Narrator(style)
+            n = Narrator(style, json.loads(text('7/Data/names.ini') or '{}'))
             for s in miss:
                 y = n.say(s[3:], s[:2])
                 have[s] = [round(len(audio[v]) / 8000, 4), round(len(y) / 8000, 4)]
@@ -92,7 +92,7 @@ def main():
     write('7/Data/free.ini', json.dumps(free, ensure_ascii=False))
 
     v, mus = plan['nv'], plan['mus']
-    base = wav(f'7/Data/bank2-{v}.wav')
+    base = wav(f'7/Data/bank3-{v}.wav')
     music = wav(f"7/Data/bank-{mus['id']}.wav") if mus.get('id') else None
 
     def mix(key, seq):
