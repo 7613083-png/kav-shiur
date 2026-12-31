@@ -43,7 +43,7 @@ def upload(path, audio):
 
 
 def load_plan():
-    t = text('7/Data/plan.ini')
+    t = text('Data/plan.ini')
     p = json.loads(t) if t else {}
     return p if p.get('items') and not p.get('done') else None
 
@@ -73,34 +73,39 @@ def main():
         return f.getvalue()
 
     bank = json.load(open(os.path.join(HERE, 'bank.json')))
-    free = json.loads(text('7/Data/free.ini') or '{}')
+    free = json.loads(text('Data/free.ini') or '{}')
     need = {s for q in plan['items'].values() for s in q if s not in bank['michael']}
     audio = {}
     for v, style in VOICES.items():
         have = free.setdefault(v, {})
         miss = sorted(need - set(have))
-        audio[v] = wav(f'7/Data/free-{v}.wav') if have else np.zeros(0, np.float32)
+        audio[v] = wav(f'Data/free-{v}.wav') if have else np.zeros(0, np.float32)
         if miss:
             from narrate import Narrator
-            n = Narrator(style, json.loads(text('7/Data/names.ini') or '{}'))
+            n = Narrator(style, json.loads(text('Data/names.ini') or '{}'))
             for s in miss:
                 y = n.say(s[3:], s[:2])
                 have[s] = [round(len(audio[v]) / 8000, 4), round(len(y) / 8000, 4)]
                 audio[v] = np.concatenate([audio[v], y, np.zeros(1600, np.float32)])
-            upload(f'7/Data/free-{v}.wav', pack(audio[v]))
+            upload(f'Data/free-{v}.wav', pack(audio[v]))
             print('voice', v, 'new clips', len(miss))
-    write('7/Data/free.ini', json.dumps(free, ensure_ascii=False))
+    write('Data/free.ini', json.dumps(free, ensure_ascii=False))
 
     v, mus = plan['nv'], plan['mus']
-    base = wav(f'7/Data/bank3-{v}.wav')
-    music = wav(f"7/Data/bank-{mus['id']}.wav") if mus.get('id') else None
+    base = wav(f'Data/bank4-{v}.wav')
+    opening = wav('Data/open.wav') if any('open' in q for q in plan['items'].values()) else None
+    music = wav(f"Data/bank-{mus['id']}.wav") if mus.get('id') else None
 
     def mix(key, seq):
-        main_menu = key == '7/M1000.wav'
+        main_menu = key == 'M1000.wav'
         m = music if music is not None and (mus.get('all') or main_menu) else None
-        lead = (1.4 if main_menu else .5) if m is not None else .15
+        # הפתיח המיוחד מגיע מוכן עם המוזיקה שלו, ומנגינת הרקע מתחילה אחריו
+        head = opening if seq[0] == 'open' else np.zeros(0, np.float32)
+        lead = (1.4 if main_menu and not len(head) else .5) if m is not None else .15
         out = [np.zeros(int(lead * 8000), np.float32)]
         for s in seq:
+            if s == 'open':
+                continue
             src, (a, d) = (base, bank[v][s]) if s in bank[v] else (audio[v], free[v][s])
             out += [src[int(a * 8000):int((a + d) * 8000)], np.zeros(960, np.float32)]
         x = np.concatenate(out); end = len(x) / 8000
@@ -109,7 +114,7 @@ def main():
             low = mus['vol'] / 100; hi = min(.7, low * 2.2); t = np.arange(len(x)) / 8000
             env = np.interp(t, [0, .3, max(.31, lead - .4), max(.32, lead), end - .2, end + .2, len(x) / 8000], [0, hi, hi, low, low, hi, 0])
             x = x + np.resize(m, len(x)) * env
-        return pack(x)
+        return pack(np.concatenate([head, x]))
 
     ready = {k: mix(k, q) for k, q in plan['items'].items()}
     now = load_plan()
@@ -120,7 +125,7 @@ def main():
         list(ex.map(lambda i: (upload(*i), upload(*i)), ready.items()))
     now = load_plan()
     if now and now['rev'] == plan['rev']:
-        write('7/Data/plan.ini', json.dumps({**plan, 'done': True}, ensure_ascii=False))
+        write('Data/plan.ini', json.dumps({**plan, 'done': True}, ensure_ascii=False))
     print('menus updated', len(ready))
 
 
