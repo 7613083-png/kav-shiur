@@ -92,19 +92,19 @@ def main():
     write('Data/free.ini', json.dumps(free, ensure_ascii=False))
 
     v, mus = plan['nv'], plan['mus']
-    base = wav(f'Data/bank4-{v}.wav')
-    opening = wav('Data/open.wav') if any('open' in q for q in plan['items'].values()) else None
+    base = wav(f'Data/bank5-{v}.wav')
+    own = {n: wav(f'Data/{n}2.wav') for n in ('open', 'about') if any(n in q for q in plan['items'].values())}
     music = wav(f"Data/bank-{mus['id']}.wav") if mus.get('id') else None
 
     def mix(key, seq):
         main_menu = key == 'M1000.wav'
         m = music if music is not None and (mus.get('all') or main_menu) else None
-        # הפתיח המיוחד מגיע מוכן עם המוזיקה שלו, ומנגינת הרקע מתחילה אחריו
-        head = opening if seq[0] == 'open' else np.zeros(0, np.float32)
+        # הפתיח וההסבר מגיעים מוכנים עם המוזיקה שלהם, ומנגינת הרקע מתחילה אחריהם
+        head = own.get(seq[0], np.zeros(0, np.float32))
         lead = (1.4 if main_menu and not len(head) else .5) if m is not None else .15
         out = [np.zeros(int(lead * 8000), np.float32)]
         for s in seq:
-            if s == 'open':
+            if s in own:
                 continue
             src, (a, d) = (base, bank[v][s]) if s in bank[v] else (audio[v], free[v][s])
             out += [src[int(a * 8000):int((a + d) * 8000)], np.zeros(960, np.float32)]
