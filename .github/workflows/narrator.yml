@@ -1,0 +1,37 @@
+name: narrator
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: narrator
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      YEMOT_TOKEN: ${{ secrets.YEMOT_TOKEN }}
+      MODEL_DIR: model
+      VOICE_DIR: voices/voices
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        if: env.YEMOT_TOKEN != ''
+        run: python3 worker/render.py --check
+      - if: steps.check.outputs.work == 'yes'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: worker/requirements.txt }
+      - if: steps.check.outputs.work == 'yes'
+        uses: actions/cache@v4
+        with: { path: "model\nvoices", key: bluev3-1 }
+      - if: steps.check.outputs.work == 'yes'
+        run: |
+          pip -q install -r worker/requirements.txt
+          python - <<'PY'
+          from huggingface_hub import snapshot_download as d
+          d('notmax123/BlueV3-onnx', allow_patterns=['onnx/*', 'voices/*', 'frontend/*'], local_dir='model')
+          d('showf/hebvoice', allow_patterns=['voices/*.json'], local_dir='voices')
+          PY
+          python worker/render.py
