@@ -1,6 +1,6 @@
 """הקריין האוטומטי: קורא את התוכנית שהאתר השאיר בקו, מקליט טקסט חדש, מרכיב תפריטים ומעלה.
 הפלט גלוי לכולם ב-GitHub, ולכן אין להדפיס בו שמות, מספרים או טקסטים."""
-import io, json, os, sys, urllib.parse, urllib.request, uuid, wave
+import io, json, os, re, sys, urllib.parse, urllib.request, uuid, wave
 
 API = 'https://www.call2all.co.il/ym/api/'
 TOKEN = os.environ['YEMOT_TOKEN']
@@ -48,29 +48,73 @@ def load_plan():
     return p if p.get('items') and not p.get('done') else None
 
 
+def queue():
+    # הודעות כתובות שפורסמו באתר וממתינות לקריין
+    return [x for x in text('Data/say.ini').split() if re.fullmatch(r'1/\d+\.tts', x)]
+
+
+def messages(todo):
+    import numpy as np
+    from narrate import Narrator
+    site = json.loads(text('Data/site.ini'))
+    mus = site['mus']
+    music = wav(f"Data/bank-{mus['id']}.wav") if mus.get('id') and mus.get('all') else None
+    n = Narrator(VOICES[site['nv']], json.loads(text('Data/names.ini') or '{}'))
+    for path in todo:
+        t = text(path).strip()
+        if t:
+            y = n.say(t, 'he')
+            x = np.concatenate([np.zeros(6400, np.float32), y, np.zeros(9600, np.float32)])
+            if music is not None:
+                low = mus['vol'] / 100
+                hi = min(.7, low * 2.2)
+                end = len(x) / 8000
+                x = x + np.resize(music, len(x)) * np.interp(np.arange(len(x)) / 8000, [0, .3, .5, .8, end - 1.2, end - .8, end], [0, hi, hi, low, low, hi, 0])
+            audio = pack(x)
+            # ההודעה נמחקה או שונתה בינתיים: אין להחזיר אותה
+            if text(path).strip() == t:
+                call('FileAction', action='delete', what='ivr2:' + path)
+                try:
+                    upload(path[:-3] + 'wav', audio)
+                except BaseException:
+                    write(path, t)
+                    raise
+        write('Data/say.ini', '\n'.join(x for x in queue() if x != path) + '\n')
+    print('messages narrated', len(todo))
+
+
+def wav(path):
+    import numpy as np
+    w = wave.open(io.BytesIO(post('DownloadFile', urllib.parse.urlencode({'token': TOKEN, 'path': 'ivr2:/' + path}).encode())))
+    return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+
+
+def pack(x):
+    import numpy as np
+    f = io.BytesIO()
+    w = wave.open(f, 'wb')
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+    w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+    w.close()
+    return f.getvalue()
+
+
 def main():
     plan = load_plan()
+    todo = queue()
     if '--check' in sys.argv:
         out = os.environ.get('GITHUB_OUTPUT')
-        line = 'work=' + ('yes' if plan else 'no')
+        line = 'work=' + ('yes' if plan or todo else 'no')
         print(line)
         if out:
             open(out, 'a').write(line + '\n')
         return
+    if todo:
+        messages(todo)
     if not plan:
         return print('nothing to do')
     from concurrent.futures import ThreadPoolExecutor
     import numpy as np
-
-    def wav(path):
-        w = wave.open(io.BytesIO(post('DownloadFile', urllib.parse.urlencode({'token': TOKEN, 'path': 'ivr2:/' + path}).encode())))
-        return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
-
-    def pack(x):
-        f = io.BytesIO()
-        w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
-        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
-        return f.getvalue()
 
     bank = json.load(open(os.path.join(HERE, 'bank.json')))
     free = json.loads(text('Data/free.ini') or '{}')
