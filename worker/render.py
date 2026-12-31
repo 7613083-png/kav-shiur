@@ -93,10 +93,16 @@ def main():
 
     v, mus = plan['nv'], plan['mus']
     base = wav(f'Data/bank5-{v}.wav')
-    own = {n: wav(f'Data/{n}2.wav') for n in ('open', 'about') if any(n in q for q in plan['items'].values())}
+    own = {n: wav(f'Data/{n}2.wav') for n in ('open', 'about', 'full') if any(n in q for q in plan['items'].values())}
     music = wav(f"Data/bank-{mus['id']}.wav") if mus.get('id') else None
 
     def mix(key, seq):
+        # הפתיח המלא הוא הפקה מוכנה, ורק מבזק יכול לבוא לפניו
+        if seq[-1] == 'full':
+            return pack(np.concatenate(([render(key, seq[:-1])] if len(seq) > 1 else []) + [own['full']]))
+        return pack(render(key, seq))
+
+    def render(key, seq):
         main_menu = key == 'M1000.wav'
         m = music if music is not None and (mus.get('all') or main_menu) else None
         # הפתיח וההסבר מגיעים מוכנים עם המוזיקה שלהם, ומנגינת הרקע מתחילה אחריהם
@@ -114,7 +120,7 @@ def main():
             low = mus['vol'] / 100; hi = min(.7, low * 2.2); t = np.arange(len(x)) / 8000
             env = np.interp(t, [0, .3, max(.31, lead - .4), max(.32, lead), end - .2, end + .2, len(x) / 8000], [0, hi, hi, low, low, hi, 0])
             x = x + np.resize(m, len(x)) * env
-        return pack(np.concatenate([head, x]))
+        return np.concatenate([head, x])
 
     ready = {k: mix(k, q) for k, q in plan['items'].items()}
     now = load_plan()
