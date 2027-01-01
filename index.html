@@ -72,10 +72,11 @@ function gen(s){
  for(const{p,a,more,k}of alfTree(s)){menu(p,'אות '+LET[k-1][1],`אות ${LN[k-1]}. `+a.map((x,i)=>`${full(x)}, ${i+1}`).join('. ')+(more?'. לשמות נוספים, 9':'')+'. '+NOTE);
   a.forEach((x,i)=>{const q=`${p}/${i+1}`;menu(q,full(x),full(x)+'. '+x.p.map(n=>`${mob(n)?'נייד':'בית'}. ${spell(n)}`).join('. ')+'. לשמיעה חוזרת, 1. '+NOTE);go(q+'/1','/'+q,'שמיעה חוזרת')})}
  menu('5','האזור האישי','האזור האישי. להמשך מהמקום שבו הפסקתם, 1. לרשימת ההשמעה שלכם, 2. לבחירת הודעה לפי מספר, 3. '+NOTE);
- ext('5/1',{type:'last_play'});ext('5/2',{type:'phone_play_list'});ext('5/3',{type:'start_select_file'});
+ /* צליל הפעמון אחרי כל הודעה: play_beep, והצליל עצמו בקובץ M1006 שבשלוחה */
+ ext('5/1',{type:'last_play',play_beep:'yes'});ext('5/2',{type:'phone_play_list',play_beep:'yes'});ext('5/3',{type:'start_select_file'});
  menu('7','הסבר על הקו','הסבר על הקו. במקש 1, שומעים את ההודעות. במקש 2, מקליטים הודעה. במקש 3, נרשמים לצינתוקים. במקש 4, אלפון החברים. במקש 5, האזור האישי. במקש 6, משאירים הודעה למנהלים. לשמיעה חוזרת, 1. '+NOTE);go('7/1','/7','שמיעה חוזרת');
  menu('9','ניהול','תפריט ניהול. לחברים ומנהלים, 1. להודעות שהושארו למנהלים, 2. לתפריט הניהול המלא, 3. לכניסה לניהול המערכת, 4. לקו הישן, 9. '+NOTE,{go_to_from_tzintuk:'yes',check_list_tzintuk:'admins',go_to_from_tzintuk_found:'in_extension',go_to_from_tzintuk_blocked:'in_extension',go_to_from_tzintuk_not_found:'in_extension',go_to_from_tzintuk_not_found_enter_password:'password_admin',go_to_from_tzintuk_invited:'in_extension'});
- go('9/1','/99/9/1','חברים ומנהלים');ext('9/2',{type:'playfile',title:'הודעות למנהלים',folder_to_play:'6'});go('9/3','/99/9','ניהול מלא');go('9/4','/99/9/4','ניהול המערכת');go('9/9','/99','הקו הישן, גיבוי');
+ go('9/1','/99/9/1','חברים ומנהלים');ext('9/2',{type:'playfile',title:'הודעות למנהלים',folder_to_play:'6',play_beep:'yes'});go('9/3','/99/9','ניהול מלא');go('9/4','/99/9/4','ניהול המערכת');go('9/9','/99','הקו הישן, גיבוי');
  ext('6',{type:'voice_mail',title:'הודעות למנהלי הקו'});F['Data/ext.ini']='title=נתוני אתר הניהול\n';
  /* הקול אינו עובר בירושה, לכן הוא נכתב בכל שלוחה */
  for(const k in F)if(k.endsWith('/ext.ini')&&!F[k].includes('tts_voice='))F[k]+='tts_voice='+s.voice+'\n';
