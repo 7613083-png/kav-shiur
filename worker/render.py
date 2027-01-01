@@ -136,7 +136,7 @@ def main():
     write('Data/free.ini', json.dumps(free, ensure_ascii=False))
 
     v, mus = plan['nv'], plan['mus']
-    base = wav(f'Data/bank5-{v}.wav')
+    base = wav(f'Data/bank6-{v}.wav')
     own = {n: wav(f'Data/{n}2.wav') for n in ('open', 'about', 'full') if any(n in q for q in plan['items'].values())}
     music = wav(f"Data/bank-{mus['id']}.wav") if mus.get('id') else None
 
