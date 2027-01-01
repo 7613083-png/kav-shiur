@@ -72,7 +72,7 @@ function gen(s){
  for(const{p,a,more,k}of alfTree(s)){menu(p,'אות '+LET[k-1][1],`אות ${LN[k-1]}. `+a.map((x,i)=>`${full(x)}, ${i+1}`).join('. ')+(more?'. לשמות נוספים, 9':'')+'. '+NOTE);
   /* כל מספר הוא תפריט לעצמו: 0 מחייג למספר שנשמע, 1 חוזר עליו, 2 עובר למספר הבא */
   a.forEach((x,i)=>x.p.forEach((n,j)=>{const q=`${p}/${i+1}`+'/2'.repeat(j);menu(q,full(x),(j?'':full(x)+'. ')+`${mob(n)?'נייד':'בית'}. ${spell(n)}. לחיוג למספר הזה, 0.${x.p[j+1]?' למספר הבא, 2.':''} לשמיעה חוזרת, 1. `+NOTE);
-   ext(q+'/0',{type:'routing',title:'חיוג',routing_to_phone:n});go(q+'/1','/'+q,'שמיעה חוזרת')}))}
+   ext(q+'/0',{type:'nitoviya',title:'חיוג',nitoviya_dial_to:n}/* ניתוביה: חיוג בלי יחידות */);go(q+'/1','/'+q,'שמיעה חוזרת')}))}
  menu('5','האזור האישי','האזור האישי. להמשך מהמקום שבו הפסקתם, 1. לרשימת ההשמעה שלכם, 2. לבחירת הודעה לפי מספר, 3. '+NOTE);
  /* צליל הפעמון אחרי כל הודעה: play_beep, והצליל עצמו בקובץ M1006 שבשלוחה */
  ext('5/1',{type:'last_play',play_beep:'yes'});ext('5/2',{type:'phone_play_list',play_beep:'yes'});ext('5/3',{type:'start_select_file'});
